@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Card Vault</title>
+<title>Collectible Vault</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
@@ -181,6 +181,7 @@ nav button .ic{font-size:17px;line-height:1}
 .srow[onclick]{cursor:pointer}
 .segbanner{display:inline-flex;align-items:center;background:var(--goldsoft);border:1px solid var(--line2);border-radius:20px;padding:5px 7px 5px 12px;margin-right:9px;font-size:12.5px;color:var(--ink);font-weight:600}
 .segbanner b{color:var(--gold);cursor:pointer;margin-left:8px;font-weight:700}
+.kvlist{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:10px 0 4px;font-size:12.5px}.kvlist div{display:flex;flex-direction:column}.kvlist span{color:var(--mut);font-size:11px}.kvlist b{font-weight:600}
 .addallbtn{margin-left:8px;background:var(--gold);color:#fff;border:none;border-radius:9px;padding:6px 12px;font-weight:700;font-size:12.5px;cursor:pointer}
 #segsel{max-width:46vw}
 .soldbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 4px;margin-top:10px}
@@ -704,7 +705,7 @@ body{font-variant-numeric:tabular-nums}
 </head><body>
 <header>
  <div class="hrow">
-  <div class="brand"><h1>Card Vault</h1><span class="owner">Drew Austin&nbsp;·&nbsp;<b id="hsum">—</b></span></div>
+  <div class="brand"><h1>Collectible Vault</h1><span class="owner">Drew Austin&nbsp;·&nbsp;<b id="hsum">—</b></span></div>
   <div style="display:flex;align-items:center;gap:4px"><div class="as" id="asof"></div><button class="hask" onclick="askOpen()" title="Ask the Vault assistant"><span class="spark"></span>Ask AI</button><button class="gear" onclick="openSettings()" title="Sale settings">&#9881;</button></div>
  </div>
  <div class="hsearchwrap"><span class="si">&#9906;</span><input id="q" placeholder="Search name, set, year, or ID…" autocomplete="off" oninput="onSearchInput()" onfocus="onSearchFocus()"></div>
@@ -797,8 +798,15 @@ function needsReviewSrc(v){return v==='comp-mixed-review'||v==='comp-uncertain'|
 const LEAGUE_LABEL={baseball:'Baseball',basketball:'Basketball',football:'Football',wrestling:'Wrestling',mma:'MMA',golf:'Golf',boxing:'Boxing',hockey:'Hockey',racing:'Racing',soccer:'Soccer',tennis:'Tennis'};
 const CAT_LABEL={film_tv:'Film & TV',music:'Music',comics:'Comics',games:'Games',history_politics:'History & Politics',novelty:'Novelty'};
 const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+/* Dec 1 2026: Collectible Vault. Toys, video games and VHS are their own sections, never mixed into a card
+   collection of the same franchise (Star Wars toys are not Star Wars cards). Franchise is a filter inside them. */
+const CLASS_SEG={toy:'Toys',video_game:'Video Games',vhs:'VHS',comic:'Comic Books',memorabilia:'Memorabilia',other:'Other collectibles'};
+const CLASS_LABEL={card:'Card',sealed:'Sealed',set:'Complete set',toy:'Toy / figure',video_game:'Video game',vhs:'VHS',comic:'Comic book',memorabilia:'Memorabilia',other:'Other'};
+const isCollectible=c=>!!CLASS_SEG[c.item_class];
+const franchiseLabel=f=>f?String(f).split('_').map(w=>w==='tv'?'TV':cap(w)).join(' '):'';
 function seg(c){
  const ref=c.ref||'';
+ if(CLASS_SEG[c.item_class])return CLASS_SEG[c.item_class];
  // pinned collections — taxonomy is the source of truth
  if(c.tax_set_line==='project_70')return 'Project 70';
  if(c.tax_franchise==='star_wars')return 'Star Wars';
@@ -820,6 +828,7 @@ const SPORTS_SEGS=['Baseball','Basketball','Football','Wrestling','MMA','Golf','
 const CULTURE_SEGS=['Film & TV','Music','Comics','Games','History & Politics','Novelty','Culture (other)'];
 function segDomain(s){
  if(s==='Project 70'||s==='Star Wars')return 'Pinned collections';
+ if(Object.values(CLASS_SEG).includes(s))return 'Collectibles';
  if(SPORTS_SEGS.includes(s))return 'Sports';
  if(CULTURE_SEGS.includes(s))return 'Culture';
  return 'Other';
@@ -910,7 +919,7 @@ function buildSegSel(){
  const n={};CARDS.forEach(c=>{if(c.status==='sold'||c.status==='duplicate'||c.item_type==='sealed'||c.item_type==='set')return;const k=seg(c);n[k]=(n[k]||0)+1;});
  const groups={};Object.keys(n).forEach(k=>{const d=segDomain(k);(groups[d]=groups[d]||[]).push(k);});
  let h='<option value="">All categories</option>';
- ['Pinned collections','Sports','Culture','Other'].forEach(d=>{if(!groups[d])return;h+=`<optgroup label="${d}">`+groups[d].sort((a,b)=>n[b]-n[a]).map(k=>`<option value="${esc(k)}">${esc(k)} (${n[k].toLocaleString()})</option>`).join('')+'</optgroup>';});
+ ['Pinned collections','Collectibles','Sports','Culture','Other'].forEach(d=>{if(!groups[d])return;h+=`<optgroup label="${d}">`+groups[d].sort((a,b)=>n[b]-n[a]).map(k=>`<option value="${esc(k)}">${esc(k)} (${n[k].toLocaleString()})</option>`).join('')+'</optgroup>';});
  el.innerHTML=h;el.value=SEGFILTER||'';
 }
 function updateAddAll(){const el=document.getElementById('addall');if(!el)return;if(!BUILDLOT){el.innerHTML='';return;}const set=LOTMEM[BUILDLOT]||new Set();const m=LASTLIST.filter(c=>!set.has(c.id)).length;
@@ -943,7 +952,7 @@ function runSearch(){
  if(VALONLY)list=list.filter(c=>c.current_value!=null);
  const neutral=!q&&FILT==='all'&&!SEGFILTER&&!VALONLY&&!SUBJ;
  sortList(list,neutral); const ss=document.getElementById('sortsel');if(ss)ss.value=SORT; const sg=document.getElementById('segsel');if(sg&&sg.value!==(SEGFILTER||''))sg.value=SEGFILTER||''; renderSubjBar();
- document.getElementById('scount').innerHTML=(q?`<span class="segbanner">&ldquo;${esc(q)}&rdquo;<b onclick="clearQ();runSearch()">clear &times;</b></span>`:'')+(SEGFILTER?`<span class="segbanner">${SEGFILTER}<b onclick="clearSeg()">clear &times;</b></span>`:'')+list.length.toLocaleString()+' cards'+'<span id="addall"></span>';
+ document.getElementById('scount').innerHTML=(q?`<span class="segbanner">&ldquo;${esc(q)}&rdquo;<b onclick="clearQ();runSearch()">clear &times;</b></span>`:'')+(SEGFILTER?`<span class="segbanner">${SEGFILTER}<b onclick="clearSeg()">clear &times;</b></span>`:'')+list.length.toLocaleString()+(Object.values(CLASS_SEG).includes(SEGFILTER)?' items':' cards')+'<span id="addall"></span>';
  LASTLIST=list; updateAddAll();
  LASTLIST=list; SHOWN=0;
  const el=document.getElementById('results');
@@ -963,7 +972,7 @@ function searchTile(c,inSet){
      ${BUILDLOT?`<div class="lotchk" style="${inlot?'':'display:none'}">&#10003;</div>`:''}
      <div class="ph"><span class="idchip" onclick='copyId(event,"${esc(c.ref)}")' title="copy ID">${esc(c.ref)}</span>${u?`<img class="lz" data-src="${u}">`:`<div class="no">${esc(c.player||c.ref)}</div>`}</div>
      <div class="m"><div class="pl">${esc(c.player||c.ref)}${c.is_rookie?`<span class="badge" title="Rookie card">RC</span>`:''}${dup?`<span class="badge">x${n}</span>`:''}${(c.is_listed||c.listing_url)?`<span class="listdot" title="listed">&#9679;</span>`:''}</div>
-     <div class="st">${esc(c.set_name||'')}</div>
+     <div class="st">${esc(c.set_name||'')}${isCollectible(c)&&c.condition?' &middot; '+esc(CONDS_LABEL[c.condition]||c.condition):''}</div>
      <div class="pr">${money(c.current_value)}${(SORT==='move'&&TREND[c.id]&&TREND[c.id].trend_kind==='revalued')?rvPill(c):trendPill(c,true)}${vtagFor(c)}</div>${costLine(c)}${popPill(c)?`<div>${popPill(c)}</div>`:''}</div></div>`;
 }
 function renderMore(){
@@ -977,6 +986,7 @@ function renderMore(){
      if('IntersectionObserver' in window){const b=document.getElementById('loadmore');const o=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){o.disconnect();renderMore();}},{rootMargin:'900px 0px'});o.observe(b);}}
 }
 function compQuery(c,withGrade){
+ if(isCollectible(c))return collectibleQuery(c,withGrade);
  const p=[];
  const yr=(c.year||'').toString().match(/(19|20)\d{2}/);if(yr)p.push(yr[0]);
  if(c.player)p.push(String(c.player).replace(/\b(psa|sgc|bgs|cgc|bvg|hga)\b/gi,'').replace(/\d+\/\d+/g,'').trim());
@@ -991,13 +1001,13 @@ function liveCompsBlock(c){
  const qg=encodeURIComponent(compQuery(c,true));
  const soldU='https://www.ebay.com/sch/i.html?_nkw='+qg+'&LH_Sold=1&LH_Complete=1&_ipg=60&_sop=13';
  const actU='https://www.ebay.com/sch/i.html?_nkw='+qg+'&_sop=12';
- const clU='https://app.cardladder.com/sales-history?q='+qg;
+ const clU=c.item_class==='video_game'?'https://www.pricecharting.com/search-products?type=prices&q='+encodeURIComponent(collectibleQuery(c,false,true)):isCollectible(c)?null:'https://app.cardladder.com/sales-history?q='+qg;
  const bs='padding:7px 11px;border-radius:9px;font-size:12px;font-weight:600;text-decoration:none;border:1px solid var(--line,#ddd);white-space:nowrap';
  return `<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:10px 0 4px">
    <span style="font-size:10px;letter-spacing:.06em;color:var(--mut);font-weight:700">LIVE COMPS &rarr;</span>
    <a href="${soldU}" target="_blank" rel="noopener" style="${bs};background:var(--green,#0a7d33);color:#fff;border-color:transparent">eBay sold</a>
    <a href="${actU}" target="_blank" rel="noopener" style="${bs};background:var(--card,#fff);color:var(--fg,#111)">Active listings</a>
-   <a href="${clU}" target="_blank" rel="noopener" style="${bs};background:var(--card,#fff);color:var(--fg,#111)">Card Ladder</a>
+   ${clU?`<a href="${clU}" target="_blank" rel="noopener" style="${bs};background:var(--card,#fff);color:var(--fg,#111)">${c.item_class==='video_game'?'PriceCharting':'Card Ladder'}</a>`:''}
  </div>`;
 }
 function compUpdateBlock(c){
@@ -1035,6 +1045,7 @@ function openCard(id){
    <div class="idbig"><span style="font-family:var(--mono);font-size:12px;color:var(--gold)">${c.ref}</span><button class="copyid" onclick='copyId(event,"${c.ref}")'>copy ID</button></div>
    <h2 style="margin:6px 0 2px;font-size:20px">${c.player||c.ref}</h2>
    <div style="color:var(--mut);font-size:13px">${c.set_name||''} ${c.card_number?'#'+c.card_number:''}</div>
+   ${collectibleDetailHTML(c)}
    ${tags.length?`<div class="tags">${tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>`:''}
    ${serialBadgeHTML(c)}
    ${dupN>1?`<div class="dupe" style="margin:8px 0"><b>You own ${dupN} of this.</b> Same set, number, variation and condition.</div>`:''}
@@ -1108,6 +1119,7 @@ function cardLine(c){
  if(c.serial)p.push(c.serial);
  if(c.is_rookie&&!/\b(RC|rookie)\b/i.test(p.join(' ')))p.push('RC');
  const gg=cleanGrade(c.grade);
+ if(isCollectible(c)){const a=c.attrs||{};if(a.region&&a.region!=='NTSC-U')p.push(a.region);if(gg)p.push(gg);else if(c.condition)p.push(CONDS_LABEL[c.condition]||c.condition);return p.join(' ').replace(/\s+/g,' ').trim();}
  p.push(gg||'Raw');
  return p.join(' ').replace(/\s+/g,' ').trim();
 }
@@ -1514,9 +1526,116 @@ async function unsellCard(id){
  if(r&&r.ok){await refreshData();closeModal();closeCard();renderDash();show('sold');renderSold();}
  else{const e=document.getElementById('s_err');if(e)e.textContent='Error: '+((r&&r.error)||'failed');}
 }
+/* ---- Collectibles (Dec 1 2026): toys, video games, VHS... same table, own sections, own fields ---- */
+const CONDS={video_game:[['loose','Loose'],['cib','CIB (complete in box)'],['sealed','Sealed / new'],['box_only','Box only']],
+ toy:[['carded','Carded (on card)'],['boxed','Boxed'],['sealed','Sealed'],['loose','Loose, complete'],['loose_incomplete','Loose, incomplete']],
+ vhs:[['sealed','Sealed'],['used','Used / opened']],comic:[['raw','Raw'],['sealed','Sealed / bagged']],memorabilia:[],other:[]};
+const CONDS_LABEL={loose:'Loose',cib:'CIB',sealed:'Sealed',box_only:'Box only',carded:'Carded',boxed:'Boxed',loose_incomplete:'Loose (incomplete)',used:'Used',raw:'Raw'};
+const COND_TERMS={loose:'loose',cib:'complete CIB',sealed:'sealed',box_only:'box only',carded:'MOC carded',boxed:'MIB boxed',loose_incomplete:'loose',used:'',raw:''};
+// per class: the name field, the main line (stored in set_name) and extra details (stored in attrs)
+const CLASS_FIELDS={
+ video_game:{name:'Game title',line:['Platform','Nintendo 64'],extra:[['region','Region','NTSC-U'],['variant','Variant','Player\'s Choice, black label…'],['upc','UPC','']]},
+ toy:{name:'Figure / toy',line:['Maker + line','Kenner Power of the Force'],extra:[['wave','Wave / series',''],['figure_no','Figure / set #',''],['upc','UPC','']]},
+ vhs:{name:'Movie title',line:['Studio','Disney'],extra:[['release','Release / variant','Black Diamond, first print…'],['upc','UPC','']]},
+ comic:{name:'Title + issue',line:['Publisher','Marvel'],extra:[['variant','Variant / printing',''],['upc','UPC','']]},
+ memorabilia:{name:'Item',line:['Maker / source',''],extra:[['upc','UPC / ID','']]},
+ other:{name:'Item',line:['Maker / source',''],extra:[['upc','UPC / ID','']]}};
+const GRADERS={video_game:['WATA','VGA','CGC'],toy:['AFA','CAS','UKG'],vhs:['IGS','CGC','VGA'],comic:['CGC','CBCS','PGX'],memorabilia:['PSA/DNA','JSA','Beckett'],other:[]};
+function collectibleQuery(c,withGrade,short){
+ const a=c.attrs||{},p=[];
+ if(c.player)p.push(c.player);
+ if(c.item_class==='video_game'){if(c.set_name)p.push(c.set_name);if(!short&&a.region&&a.region!=='NTSC-U')p.push(a.region);}
+ else if(c.item_class==='vhs'){p.push('VHS');if(c.set_name&&!short)p.push(c.set_name);if(a.release&&!short)p.push(a.release);}
+ else if(c.set_name)p.push(c.set_name);
+ if(!short&&c.variation&&c.item_class!=='vhs')p.push(c.variation);
+ const g=withGrade?((typeof cleanGrade==='function'?cleanGrade(c.grade):c.grade)||''):'';
+ if(g&&!/raw/i.test(g))p.push(g);else if(!short&&c.condition&&COND_TERMS[c.condition])p.push(COND_TERMS[c.condition]);
+ return p.join(' ').replace(/\s+/g,' ').trim().slice(0,90);
+}
+function franchiseOptions(){const m={};CARDS.forEach(c=>{if(c.tax_franchise)m[c.tax_franchise]=1;});return Object.keys(m).sort().map(f=>`<option value="${esc(franchiseLabel(f))}">`).join('');}
+const toSlug=v=>v?String(v).trim().toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''):'';
+function collectibleFormHTML(cls,c,px){
+ c=c||{};const a=c.attrs||{},F=CLASS_FIELDS[cls]||CLASS_FIELDS.other,conds=CONDS[cls]||[];
+ const grader=c.grader||'';const gnum=grader&&c.grade?String(c.grade).replace(new RegExp('^\\s*'+grader.replace(/[\/]/g,'\\/')+'\\s*','i'),''):(c.grade||'');
+ return `<div class="fld"><label>${F.name}</label><input id="${px}_name" value="${esc(c.player||'')}"></div>
+  <div class="mrow"><div class="fld"><label>${F.line[0]}</label><input id="${px}_line" value="${esc(c.set_name||'')}" placeholder="${esc(F.line[1])}"></div>
+  <div class="fld"><label>Year</label><input id="${px}_year" value="${esc(c.year||'')}"></div></div>
+  <div class="mrow"><div class="fld"><label>Franchise</label><input id="${px}_fr" list="${px}_frl" value="${esc(franchiseLabel(c.tax_franchise))}" placeholder="Star Wars"><datalist id="${px}_frl">${franchiseOptions()}</datalist></div>
+  <div class="fld"><label>Condition</label><select id="${px}_cond"><option value="">—</option>${conds.map(([k,t])=>`<option value="${k}"${c.condition===k?' selected':''}>${t}</option>`).join('')}</select></div></div>
+  <div class="mrow">${F.extra.map(([k,t,ph])=>`<div class="fld"><label>${t}</label><input id="${px}_a_${k}" value="${esc(a[k]||(k==='variant'?(c.variation||''):''))}" placeholder="${esc(ph)}"></div>`).join('')}</div>
+  <div class="mrow"><div class="fld"><label>Grader (if graded)</label><input id="${px}_grader" list="${px}_grl" value="${esc(grader)}" placeholder="${(GRADERS[cls]||[]).join(' / ')}"><datalist id="${px}_grl">${(GRADERS[cls]||[]).map(g=>`<option value="${g}">`).join('')}</datalist></div>
+  <div class="fld"><label>Grade</label><input id="${px}_gnum" value="${esc(gnum)}" placeholder="9.4, 85+, A…"></div></div>`;
+}
+function readCollectibleForm(cls,px){
+ const F=CLASS_FIELDS[cls]||CLASS_FIELDS.other,attrs={};
+ F.extra.forEach(([k])=>{attrs[k]=fval(px+'_a_'+k);});
+ const grader=fval(px+'_grader'),gnum=fval(px+'_gnum');
+ return {player:fval(px+'_name'),set_name:fval(px+'_line'),year:fval(px+'_year'),tax_franchise:toSlug(fval(px+'_fr'))||null,
+  condition:fval(px+'_cond'),variation:attrs.variant||null,grader:grader,grade:grader&&gnum?(grader+' '+gnum):(gnum||null),attrs:attrs};
+}
+function classSelectHTML(id,cur,onch){return `<div class="fld"><label>What is it?</label><select id="${id}" onchange="${onch}">${Object.entries(CLASS_LABEL).filter(([k])=>(k!=='set'&&k!=='sealed')||k===cur).map(([k,t])=>`<option value="${k}"${cur===k?' selected':''}>${t}</option>`).join('')}</select></div>`;}
+function addCollectible(cls){
+ const today=new Date().toISOString().slice(0,10);
+ if(!CLASS_SEG[cls]){addPurchase();return;}
+ modal(`<h2 style="font-size:18px;margin:2px 24px 12px 0">Add a purchase</h2>
+  ${classSelectHTML('p_class',cls,'addCollectible(this.value)')}
+  ${collectibleFormHTML(cls,null,'pc')}
+  <div class="mrow"><div class="fld"><label>What you paid ($)</label><input id="pc_cost" type="number" inputmode="decimal"></div>
+  <div class="fld"><label>Est. value ($, optional)</label><input id="pc_val" type="number" inputmode="decimal"></div></div>
+  <div class="mrow"><div class="fld"><label>Source</label><select id="pc_src">${venueOpts('Whatnot')}</select></div>
+  <div class="fld"><label>Date</label><input id="pc_date" type="date" value="${today}"></div></div>
+  <div class="fld"><label>Notes (optional)</label><input id="pc_notes"></div>
+  <div class="stat-note" style="margin:-4px 0 8px">Gets its own ID (${{toy:'TOY',video_game:'VG',vhs:'VHS',comic:'CMC'}[cls]||'COL'}-####) and lives in the ${CLASS_SEG[cls]} section. Add photos from its page after saving.</div>
+  <div class="ferr" id="pc_err"></div>
+  <button class="addlotbtn" id="pc_go" onclick="submitCollectible('${cls}')">Add ${esc(CLASS_LABEL[cls].toLowerCase())}</button>`);
+}
+async function submitCollectible(cls){
+ const err=document.getElementById('pc_err'),f=readCollectibleForm(cls,'pc');
+ if(!f.player){err.textContent='Add a name or title.';return;}
+ const go=document.getElementById('pc_go');go.disabled=true;go.textContent='Adding…';
+ const payload=Object.assign({op:'add_purchase',item_class:cls,tax_domain:'culture',cost_basis:fval('pc_cost'),current_value:fval('pc_val'),acquired_via:document.getElementById('pc_src').value,acquired_date:fval('pc_date'),notes:fval('pc_notes')},f);
+ const r=await lotOp(payload);
+ if(r&&r.ok){await refreshData();closeModal();renderDash();openCard(r.id);}
+ else{go.disabled=false;go.textContent='Add';err.textContent='Error: '+((r&&r.error)||'failed');}
+}
+function editCollectible(id,cls){
+ const c=CARDS.find(x=>x.id===id);if(!c)return;cls=cls||c.item_class;
+ modal(`<h2 style="font-size:18px;margin:2px 24px 12px 0">Edit item<br><span style="font-size:13px;color:var(--mut);font-weight:500">${esc(c.ref||'')}</span></h2>
+  ${classSelectHTML('ec_class',cls,`(CLASS_SEG[this.value]?editCollectible:editCard)('${id}',this.value)`)}
+  ${collectibleFormHTML(cls,c,'ec')}
+  <div class="mrow"><div class="fld"><label>Cost basis ($)</label><input id="ec_cost" type="number" inputmode="decimal" value="${c.cost_basis!=null?c.cost_basis:''}"></div>
+  <div class="fld"><label>Est. value ($)</label><input id="ec_val" type="number" inputmode="decimal" value="${c.current_value!=null?c.current_value:''}"></div></div>
+  <div class="fld"><label>Notes</label><textarea id="ec_notes" rows="3" style="width:100%;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--ink);box-sizing:border-box">${esc(c.notes||'')}</textarea></div>
+  <div class="stat-note" style="margin:-2px 0 8px">An item that already has a final ID keeps it when you change its type, so printed labels stay valid. Editing the value marks it an owner estimate.</div>
+  <div class="ferr" id="ec_err"></div>
+  <button class="addlotbtn" id="ec_go" onclick="submitEditCollectible('${id}','${cls}')">Save changes</button>`);
+}
+async function submitEditCollectible(id,cls){
+ const c=CARDS.find(x=>x.id===id);if(!c)return;
+ const f=readCollectibleForm(cls,'ec'),patch={op:'set_card',card_id:id};
+ const same=(k,v)=>String(c[k]==null?'':c[k])===String(v==null?'':v);
+ ['player','set_name','year','tax_franchise','condition','variation','grader','grade'].forEach(k=>{if(!same(k,f[k]))patch[k]=f[k]==null?'':f[k];});
+ const ca=c.attrs||{},ad={};Object.entries(f.attrs).forEach(([k,v])=>{if(String(ca[k]==null?'':ca[k])!==String(v==null?'':v))ad[k]=v;});if(Object.keys(ad).length)patch.attrs=ad;
+ if(c.item_class!==cls){patch.item_class=cls;if(!c.tax_domain)patch.tax_domain='culture';}
+ const nt=fval('ec_notes')||'';if(!same('notes',nt))patch.notes=nt;
+ const cost=fval('ec_cost')||'';if(!same('cost_basis',cost))patch.cost_basis=cost;
+ const val=fval('ec_val')||'';if(!same('current_value',val)){patch.current_value=val;patch.value_source='owner-estimate';patch.value_date=new Date().toISOString().slice(0,10);}
+ if(Object.keys(patch).length<=2){closeModal();return;}
+ const go=document.getElementById('ec_go');go.disabled=true;go.textContent='Saving…';
+ const r=await lotOp(patch);
+ if(r&&r.ok){await refreshData();closeModal();closeCard();openCard(id);}
+ else{go.disabled=false;go.textContent='Save changes';document.getElementById('ec_err').textContent='Error: '+((r&&r.error)||'failed');}
+}
+function collectibleDetailHTML(c){
+ if(!isCollectible(c))return '';const a=c.attrs||{},F=CLASS_FIELDS[c.item_class]||CLASS_FIELDS.other;
+ const rows=[['Type',CLASS_LABEL[c.item_class]],['Franchise',franchiseLabel(c.tax_franchise)],['Condition',CONDS_LABEL[c.condition]||c.condition],[F.line[0],c.set_name],['Year',c.year]]
+  .concat(F.extra.map(([k,t])=>[t,k==='variant'?(a.variant||c.variation):a[k]])).filter(r=>r[1]);
+ return `<div class="kvlist">${rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+}
 function addPurchase(){
  const today=new Date().toISOString().slice(0,10);
  modal(`<h2 style="font-size:18px;margin:2px 24px 12px 0">Add a purchase</h2>
+  ${classSelectHTML('p_class','card','addCollectible(this.value)')}
   <div class="fld"><label>Player / card</label><input id="p_player" placeholder="e.g. Victor Wembanyama"></div>
   <div class="mrow"><div class="fld"><label>Category</label><select id="p_dom" onchange="onDomChange()"><option value="">— Unclassified —</option><option value="sports">Sports</option><option value="culture">Culture / Entertainment</option></select></div>
   <div class="fld"><label>Type</label><select id="p_lgcat"><option value="">Pick a category first</option></select></div></div>
@@ -1577,11 +1696,14 @@ async function submitListing(id){
  else{go.disabled=false;go.textContent='Save';document.getElementById('l_err').textContent='Error: '+((r&&r.error)||'failed');}
 }
 /* ---- edit any card field, saved to the DB ---- */
-function editCard(id){
+function editCard(id,cls){
  const c=CARDS.find(x=>x.id===id);if(!c)return;
+ if(!cls&&isCollectible(c)){editCollectible(id);return;}
+ const keepCls=cls&&!CLASS_SEG[cls]?cls:((c.item_class==='sealed'||c.item_class==='set')?c.item_class:'card');
  const dom=c.tax_domain||'';
  const typeSel=dom==='sports'?(c.tax_league||''):dom==='culture'?(c.tax_category||''):'';
  modal(`<h2 style="font-size:18px;margin:2px 24px 12px 0">Edit card<br><span style="font-size:13px;color:var(--mut);font-weight:500">${esc(c.ref||'')}</span></h2>
+  ${classSelectHTML('e_class',keepCls,`(CLASS_SEG[this.value]?editCollectible:editCard)('${id}',this.value)`)}
   <div class="fld"><label>Player / card</label><input id="e_player" value="${esc(c.player||'')}"></div>
   <div class="mrow"><div class="fld"><label>Set</label><input id="e_set" value="${esc(c.set_name||'')}"></div>
   <div class="fld"><label>Year</label><input id="e_year" value="${esc(c.year||'')}"></div></div>
@@ -1630,6 +1752,7 @@ async function submitEditCard(id){
  if(cb('e_rook')!==!!c.is_rookie)patch.is_rookie=cb('e_rook');
  if(cb('e_auto')!==!!c.is_auto)patch.is_auto=cb('e_auto');
  if(cb('e_relic')!==!!c.is_relic)patch.is_relic=cb('e_relic');
+ const ecl=gv('e_class');if(ecl&&ecl!==(c.item_class||'card'))patch.item_class=ecl;
  const keys=Object.keys(patch).filter(k=>k!=='op'&&k!=='card_id');
  if(!keys.length){closeModal();return;}
  go.disabled=true;go.textContent='Saving…';
@@ -1854,7 +1977,7 @@ async function loadExtras(){
 }
 const isSketch=c=>(c.id in SKCHAR)||/sketch/i.test((c.set_name||'')+' '+(c.category||'')+' '+(c.variation||''));
 function cleanSubj(s){return String(s||'').replace(/\(.*?\)/g,'').replace(/\b(PSA|BGS|SGC|CGC|BVG|GMA|Beckett|HGA|TAG|CSG)\b.*$/i,'').replace(/\b(RC|Rookie|Auto|PSA10|PSA9|x\d+)\b.*$/i,'').replace(/[·|].*$/,'').replace(/\s{2,}/g,' ').trim();}
-function subjectOf(c){const k=SKCHAR[c.id];if(k&&!/unidentified|unknown|tbd|\?/i.test(k))return cleanSubj(k);return cleanSubj(String(c.player||'').split(/\s+\/\s+/)[0]);}
+function subjectOf(c){if(isCollectible(c))return franchiseLabel(c.tax_franchise)||'No franchise';const k=SKCHAR[c.id];if(k&&!/unidentified|unknown|tbd|\?/i.test(k))return cleanSubj(k);return cleanSubj(String(c.player||'').split(/\s+\/\s+/)[0]);}
 function trendPill(c,compact){
  const t=TREND[c.id];if(!t||t.pct==null)return '';
  if(t.trend_kind!=='market')return compact?'':`<span class="trend rv" title="The value method changed since ${t.then_date}, so this is not a market move">re-valued</span>`;
@@ -2014,7 +2137,7 @@ function renderDash(){
  document.getElementById('dash').innerHTML=h;
  dashValueFill();
  CF=null;dashCashFlow();
- const hs=document.getElementById('hsum');if(hs)hs.textContent=own.length.toLocaleString()+' cards · '+money(val);
+ const hs=document.getElementById('hsum');if(hs)hs.textContent=own.length.toLocaleString()+' items · '+money(val);
 }
 /* ---- browse: subject bar + sort ---- */
 function subjCounts(list){const m={};list.forEach(c=>{const s=subjectOf(c);if(s&&s.length>1)m[s]=(m[s]||0)+1;const t=(c.team||'').trim();if(t)m['Team: '+t]=(m['Team: '+t]||0)+1;});return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));}

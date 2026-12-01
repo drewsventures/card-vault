@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Card Collection</title>
+<title>Collection</title>
 <meta name="description" content="Browse the collection: clean photos, grades and prices.">
 <meta property="og:title" content="Card Collection">
 <meta property="og:description" content="Browse the collection: clean photos, grades and prices.">
@@ -1056,7 +1056,7 @@ function sellerFinishHTML(o){
   let h=`<div class="card"><h3>${o.status==='sold'?'Sold':'Step 3: Payment &amp; shipping'}</h3>`;
   h+=o.paid_via?`<p style="margin:0 0 6px"><b>${esc(o.buyer_name)} says they paid via ${esc(o.paid_via)}.</b> Check it landed.</p>`:`<p style="margin:0 0 6px" class="note">Not marked paid yet.</p>`;
   h+=sh?`<div class="addr" id="shipaddr">${esc(a)}</div><button class="linkbtn" data-copyval="${esc(a)}">Copy address</button>`:`<p class="note" style="margin:0">No shipping address yet. Their page asks for it.</p>`;
-  if(!o.pay||!Object.keys(o.pay).length)h+=`<div class="warn">Buyers don't see payment options yet. Add your Venmo/PayPal/Zelle in Card Vault → Share → Payment details.</div>`;
+  if(!o.pay||!Object.keys(o.pay).length)h+=`<div class="warn">Buyers don't see payment options yet. Add your Venmo/PayPal/Zelle in Collectible Vault → Share → Payment details.</div>`;
   if(o.status==='accepted')h+=`<button class="btn" style="width:100%;margin-top:12px;height:50px" data-sact="sold">Paid · mark ${o.items.filter(x=>x.included!==false).length} sold</button><button class="linkbtn" data-sact="release" style="margin-top:8px">Deal fell through · release cards</button>`;
   return h+`</div>`;
 }
@@ -1098,7 +1098,7 @@ async function sellerAct(action){
   await loadOfferPage(); window.scrollTo(0,0);
 }
 async function sellerSignIn(){
-  const p=prompt('Seller passcode (the one you use in Card Vault):');if(!p)return;
+  const p=prompt('Seller passcode (the one you use in Collectible Vault):');if(!p)return;
   try{const r=await fetch(FN,{method:'POST',headers:{'content-type':'application/json','x-agent-pass':p},body:JSON.stringify({op:'whoami'})});const d=await r.json();if(!r.ok||!d.ok)throw new Error();}
   catch(e){toast("That passcode didn't work.");return;}
   try{localStorage.setItem('cv_seller_pass',p);}catch(e){}
