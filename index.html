@@ -86,6 +86,7 @@ h2{font-family:var(--disp);font-weight:600;font-size:16px;margin:24px 0 9px;lett
 .copyid:active{background:var(--gold);color:#fff}
 .dphotos{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 12px}
 .dphotos img{width:100%;border-radius:12px;border:1px solid var(--line)}
+.dextra{display:flex;gap:8px;overflow-x:auto;margin:-4px 0 12px}.dextra img{flex:0 0 84px;height:104px;object-fit:contain;background:var(--photo,#f1f1ef);border-radius:10px;cursor:zoom-in}
 .dphotos .no{aspect-ratio:3/4;background:var(--card);border:1px dashed var(--line2);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:12px;font-family:var(--mono)}
 .dval{font-family:var(--disp);font-size:28px;font-weight:600;letter-spacing:-.01em}
 .dval small{font-size:12px;color:var(--mut);font-weight:500;font-family:var(--mono)}
@@ -1050,6 +1051,7 @@ function openCard(id){
    ${serialBadgeHTML(c)}
    ${dupN>1?`<div class="dupe" style="margin:8px 0"><b>You own ${dupN} of this.</b> Same set, number, variation and condition.</div>`:''}
    ${(front||back)?`<div class="dphotos${front&&back?'':' one'}">${front?`<img src="${front.display_url||front.url}" alt="front">`:''}${back?`<img src="${back.display_url||back.url}" alt="back">`:''}</div>`:'<div class="nophoto">No photos yet</div>'}
+   ${(()=>{const ex=(c.photos||[]).filter(p=>p.side==='detail');return ex.length?`<div class="dextra">${ex.map(p=>`<img loading="lazy" src="${p.thumb_url||p.display_url||p.url}" alt="detail" onclick="window.open('${p.display_url||p.url}','_blank')">`).join('')}</div>`:'';})()}
    <div class="dval">${money(c.current_value)}${vtagFor(c)} <small style="color:${srcColor(c)}">${c.value_source?srcLabel(c):'unpriced'}${c.value_date?' &middot; '+c.value_date:''}</small></div>
    <div id="cvpnl"></div><div id="cvtr8"></div><div id="cvpops"></div>
    ${liveCompsBlock(c)}
