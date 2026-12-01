@@ -22,6 +22,7 @@ async function vaultAuthorized(req: Request): Promise<boolean> {
   if (!m.passcode_hash && sec === SECRET) return true;
   return false;
 }
+const CLASSES = ['card','sealed','set','toy','video_game','vhs','comic','memorabilia','other'];
 function j(o, s = 200) { return new Response(JSON.stringify(o), { status: s, headers: { ...cors, 'content-type': 'application/json' } }); }
 function num(v){ if(v===undefined||v===null||v==='') return null; const n=Number(v); return isNaN(n)?null:n; }
 Deno.serve(async (req) => {
@@ -91,6 +92,15 @@ Deno.serve(async (req) => {
       for (const f of ['is_rookie','is_auto','is_relic','is_listed']) if (b[f] !== undefined) patch[f] = !!b[f];
       // convenience: setting a listing_url implies listed; clearing it implies not listed (unless explicitly set)
       if (b.listing_url !== undefined && b.is_listed === undefined) patch.is_listed = !!(b.listing_url && b.listing_url !== '');
+      // Dec 1 2026: collectibles. item_class + condition + attrs (attrs merges into what's there; null values drop a key).
+      if (b.item_class !== undefined) { if (!CLASSES.includes(b.item_class)) return j({ error: 'bad item_class' }, 400); patch.item_class = b.item_class; }
+      if (b.condition !== undefined) patch.condition = b.condition === '' ? null : b.condition;
+      if (b.attrs !== undefined && b.attrs && typeof b.attrs === 'object') {
+        const { data: cur } = await supa.from('cards').select('attrs').eq('id', b.card_id).single();
+        const merged = { ...((cur && cur.attrs) || {}) };
+        for (const [k, v] of Object.entries(b.attrs)) { if (v === null || v === '') delete merged[k]; else merged[k] = v; }
+        patch.attrs = merged;
+      }
       if (!Object.keys(patch).length) return j({ error: 'no fields' }, 400);
       const { error } = await supa.from('cards').update(patch).eq('id', b.card_id);
       return error ? j({ error: error.message }, 500) : j({ ok: true });
@@ -100,7 +110,8 @@ Deno.serve(async (req) => {
       // DB trigger assigns the correct scheme ref (e.g. BSB-0123). Only fall back to
       // an EB- placeholder when the card is genuinely unclassified at intake.
       let ref = (b.ref || '').trim();
-      const classified = !!(b.tax_domain || b.tax_league || b.tax_category || b.tax_franchise);
+      const itemClass = CLASSES.includes(b.item_class) ? b.item_class : 'card';
+      const classified = !!(b.tax_domain || b.tax_league || b.tax_category || b.tax_franchise) || !['card','sealed','set'].includes(itemClass);
       if (!ref && !classified) {
         const { data: rows } = await supa.from('cards').select('ref').ilike('ref', 'EB-%').limit(5000);
         let mx = 0; (rows||[]).forEach((r) => { const m = /^EB-(\d+)$/.exec(r.ref||''); if (m) mx = Math.max(mx, parseInt(m[1],10)); });
@@ -143,6 +154,10 @@ Deno.serve(async (req) => {
         tax_status: b.tax_status || null,
         tax_source: b.tax_source || null,
         tax_note: b.tax_note || null,
+        item_class: itemClass,
+        condition: b.condition || null,
+        attrs: (b.attrs && typeof b.attrs === 'object') ? Object.fromEntries(Object.entries(b.attrs).filter(([, v]) => v !== null && v !== '')) : {},
+        grader: b.grader || null,
       };
       const { data, error } = await supa.from('cards').insert(row).select('id,ref').single();
       return error ? j({ error: error.message }, 500) : j({ ok: true, id: data.id, ref: data.ref });
